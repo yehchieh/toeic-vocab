@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>📚 多益單字練習</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>* { box-sizing: border-box; margin: 0; padding: 0; } body { font-family: 'Segoe UI', 'PingFang TC', sans-serif; } button:active { opacity: 0.75; }</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+const WORDS = [
+  { en:"negotiate",    zh:"協商、談判",       pos:"v.",    cat:"商務談判", freq:3, ex:"We need to negotiate the contract terms." },
+  { en:"acquire",      zh:"獲得、收購",       pos:"v.",    cat:"商務談判", freq:2, ex:"The firm acquired a smaller competitor." },
+  { en:"merger",       zh:"合併",             pos:"n.",    cat:"商務談判", freq:2, ex:"The merger created the largest bank in the region." },
+  { en:"substantial",  zh:"相當大的、實質的", pos:"adj.",  cat:"商務談判", freq:2, ex:"There was a substantial increase in sales." },
+  { en:"prospect",     zh:"前景、潛在客戶",   pos:"n.",    cat:"商務談判", freq:2, ex:"The business prospects look bright this quarter." },
+  { en:"outsource",    zh:"外包",             pos:"v.",    cat:"商務談判", freq:2, ex:"They decided to outsource customer support." },
+  { en:"affiliated",   zh:"附屬的、關聯的",   pos:"adj.",  cat:"商務談判", freq:1, ex:"This store is affiliated with the main chain." },
+  { en:"revenue",      zh:"收入、營收",       pos:"n.",    cat:"財務金融", freq:3, ex:"The company's revenue increased by 20%." },
+  { en:"invoice",      zh:"發票、帳單",       pos:"n.",    cat:"財務金融", freq:3, ex:"Please send the invoice to our accounting department." },
+  { en:"reimburse",    zh:"補償、報銷",       pos:"v.",    cat:"財務金融", freq:3, ex:"The company will reimburse your travel expenses." },
+  { en:"budget",       zh:"預算",             pos:"n.",    cat:"財務金融", freq:3, ex:"We need to stay within the budget." },
+  { en:"quarterly",    zh:"每季的",           pos:"adj.",  cat:"財務金融", freq:3, ex:"We hold quarterly performance reviews." },
+  { en:"surplus",      zh:"剩餘、盈餘",       pos:"n.",    cat:"財務金融", freq:2, ex:"The budget surplus will be reinvested." },
+  { en:"implement",    zh:"實施、執行",       pos:"v.",    cat:"辦公室",   freq:3, ex:"We will implement the new policy next month." },
+  { en:"colleague",    zh:"同事",             pos:"n.",    cat:"辦公室",   freq:3, ex:"My colleague helped me finish the report." },
+  { en:"deadline",     zh:"截止日期",         pos:"n.",    cat:"辦公室",   freq:3, ex:"The deadline for the project is Friday." },
+  { en:"efficient",    zh:"有效率的",         pos:"adj.",  cat:"辦公室",   freq:3, ex:"The new system is more efficient than the old one." },
+  { en:"agenda",       zh:"議程、待辦事項",   pos:"n.",    cat:"辦公室",   freq:3, ex:"Please review the meeting agenda before tomorrow." },
+  { en:"approval",     zh:"批准、同意",       pos:"n.",    cat:"辦公室",   freq:3, ex:"The project needs management approval." },
+  { en:"conduct",      zh:"進行、行為",       pos:"v./n.", cat:"辦公室",   freq:3, ex:"We will conduct a survey next week." },
+  { en:"extension",    zh:"延期、分機",       pos:"n.",    cat:"辦公室",   freq:3, ex:"Can I get an extension on the deadline?" },
+  { en:"submit",       zh:"提交、遞交",       pos:"v.",    cat:"辦公室",   freq:3, ex:"Please submit your report by Monday." },
+  { en:"consult",      zh:"諮詢、請教",       pos:"v.",    cat:"辦公室",   freq:2, ex:"You should consult a lawyer before signing." },
+  { en:"mandatory",    zh:"強制性的",         pos:"adj.",  cat:"辦公室",   freq:2, ex:"Attendance at the training is mandatory." },
+  { en:"headquarters", zh:"總部",             pos:"n.",    cat:"辦公室",   freq:2, ex:"Our headquarters is located in Taipei." },
+  { en:"initiative",   zh:"主動性、新計畫",   pos:"n.",    cat:"辦公室",   freq:2, ex:"This is a new initiative to reduce waste." },
+  { en:"preliminary",  zh:"初步的、預備的",   pos:"adj.",  cat:"辦公室",   freq:2, ex:"The preliminary results look promising." },
+  { en:"renovation",   zh:"翻新、整修",       pos:"n.",    cat:"辦公室",   freq:2, ex:"The office is closed for renovation." },
+  { en:"renowned",     zh:"知名的、著名的",   pos:"adj.",  cat:"辦公室",   freq:2, ex:"She is renowned for her leadership skills." },
+  { en:"unanimous",    zh:"全體一致的",       pos:"adj.",  cat:"辦公室",   freq:1, ex:"The board reached a unanimous decision." },
+  { en:"deteriorate",  zh:"惡化、變差",       pos:"v.",    cat:"辦公室",   freq:1, ex:"The situation continued to deteriorate." },
+  { en:"promote",      zh:"晉升、促銷",       pos:"v.",    cat:"人事人資", freq:3, ex:"She was promoted to manager last year." },
+  { en:"compensation", zh:"薪酬、補償",       pos:"n.",    cat:"人事人資", freq:3, ex:"The compensation package includes bonuses." },
+  { en:"candidate",    zh:"候選人、應徵者",   pos:"n.",    cat:"人事人資", freq:3, ex:"We interviewed five candidates for the position." },
+  { en:"supervisor",   zh:"主管、監督者",     pos:"n.",    cat:"人事人資", freq:3, ex:"Please check with your supervisor first." },
+  { en:"flexible",     zh:"彈性的、靈活的",   pos:"adj.",  cat:"人事人資", freq:3, ex:"We offer flexible working hours." },
+  { en:"delegate",     zh:"委派、授權",       pos:"v.",    cat:"人事人資", freq:2, ex:"She delegated the task to her assistant." },
+  { en:"portfolio",    zh:"作品集、投資組合", pos:"n.",    cat:"人事人資", freq:2, ex:"Her portfolio impressed the hiring committee." },
+  { en:"proficiency",  zh:"熟練、精通",       pos:"n.",    cat:"人事人資", freq:2, ex:"English proficiency is required for this role." },
+  { en:"retention",    zh:"留任、保留",       pos:"n.",    cat:"人事人資", freq:2, ex:"Employee retention is our top priority." },
+  { en:"inventory",    zh:"庫存、存貨清單",   pos:"n.",    cat:"採購物流", freq:3, ex:"We need to update the inventory records." },
+  { en:"distribute",   zh:"分發、配送",       pos:"v.",    cat:"採購物流", freq:3, ex:"We distribute products to 50 countries." },
+  { en:"vendor",       zh:"供應商、攤販",     pos:"n.",    cat:"採購物流", freq:3, ex:"We are looking for a reliable vendor." },
+  { en:"logistics",    zh:"物流、後勤",       pos:"n.",    cat:"採購物流", freq:3, ex:"Logistics management is critical for delivery." },
+  { en:"freight",      zh:"貨運、運費",       pos:"n.",    cat:"採購物流", freq:2, ex:"Freight costs have risen significantly." },
+  { en:"warranty",     zh:"保固、保證書",     pos:"n.",    cat:"採購物流", freq:2, ex:"The product comes with a two-year warranty." },
+  { en:"dispute",      zh:"爭議、糾紛",       pos:"n.",    cat:"法律合約", freq:2, ex:"The dispute was resolved through mediation." },
+  { en:"accommodate",  zh:"容納、配合",       pos:"v.",    cat:"旅遊出差", freq:3, ex:"We can accommodate up to 200 guests." },
+  { en:"convention",   zh:"大會、慣例",       pos:"n.",    cat:"旅遊出差", freq:2, ex:"The annual sales convention is in June." },
+  { en:"optimize",     zh:"優化、使最佳化",   pos:"v.",    cat:"科技",     freq:2, ex:"We need to optimize the supply chain." },
+];
+
+const FREQ_LABEL = { 3:"★★★ 高頻", 2:"★★ 中頻", 1:"★ 低頻" };
+const CAT_COLOR  = { "商務談判":"#764ba2","財務金融":"#e67e22","辦公室":"#2980b9","人事人資":"#27ae60","採購物流":"#c0392b","法律合約":"#8e44ad","旅遊出差":"#16a085","科技":"#2c3e50" };
+const CATS  = ["全部", ...Array.from(new Set(WORDS.map(w => w.cat)))];
+const MODES = [{ id:"flashcard",label:"單字卡",icon:"🃏"},{id:"choice",label:"選擇題",icon:"✅"},{id:"typing",label:"填空",icon:"✏️"},{id:"listening",label:"聽力",icon:"🎧"}];
+
+const LS_KEY = "toeic_bookmarks";
+function loadBookmarks() { try { return JSON.parse(localStorage.getItem(LS_KEY)||"[]"); } catch { return []; } }
+function saveBookmarks(arr) { localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+
+function shuffle(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function getWrong(correct,pool,field,count=3){ const others=pool.filter(w=>w[field]!==correct[field]); const src=others.length>=count?others:WORDS.filter(w=>w[field]!==correct[field]); return shuffle(src).slice(0,count); }
+
+function App() {
+  const [mode,setMode]           = useState("flashcard");
+  const [catFilter,setCat]       = useState("全部");
+  const [freqFilter,setFreq]     = useState(0);
+  const [deck,setDeck]           = useState(()=>shuffle(WORDS));
+  const [index,setIndex]         = useState(0);
+  const [score,setScore]         = useState({correct:0,total:0});
+  const [flipped,setFlipped]     = useState(false);
+  const [options,setOptions]     = useState([]);
+  const [selected,setSelected]   = useState(null);
+  const [typed,setTyped]         = useState("");
+  const [typingResult,setTypingResult] = useState(null);
+  const [listenOpts,setListenOpts]     = useState([]);
+  const [listenSel,setListenSel]       = useState(null);
+  const [hasSpoken,setHasSpoken]       = useState(false);
+  const [bookmarks,setBookmarks]       = useState(loadBookmarks);
+  const [showBookmarks,setShowBookmarks] = useState(false);
+  const [copyMsg,setCopyMsg]           = useState("");
+  const inputRef = useRef(null);
+
+  const pool = WORDS.filter(w=>(catFilter==="全部"||w.cat===catFilter)&&(freqFilter===0||w.freq===freqFilter));
+  const current = deck[index]||pool[0]||WORDS[0];
+  const isBookmarked = bookmarks.includes(current.en);
+
+  const rebuildDeck = useCallback(()=>{ setDeck(shuffle(pool.length>0?pool:WORDS)); setIndex(0); setScore({correct:0,total:0}); },[catFilter,freqFilter]);
+  useEffect(()=>{ rebuildDeck(); },[catFilter,freqFilter,mode]);
+  useEffect(()=>{ setFlipped(false);setSelected(null);setTyped("");setTypingResult(null);setListenSel(null);setHasSpoken(false); if(!current)return; if(mode==="choice")setOptions(shuffle([...getWrong(current,pool,"zh").map(w=>w.zh),current.zh])); if(mode==="listening")setListenOpts(shuffle([...getWrong(current,pool,"en").map(w=>w.en),current.en])); },[index,mode]);
+  useEffect(()=>{ if(mode==="typing"&&inputRef.current)inputRef.current.focus(); },[index,mode,typingResult]);
+
+  const toggleBookmark = (word) => {
+    setBookmarks(prev => {
+      const next = prev.includes(word) ? prev.filter(w=>w!==word) : [...prev, word];
+      saveBookmarks(next); return next;
+    });
+  };
+
+  const speak = (text) => { if(!window.speechSynthesis)return; window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang="en-US";u.rate=0.85; window.speechSynthesis.speak(u); setHasSpoken(true); };
+  const next  = () => { if(index<deck.length-1)setIndex(i=>i+1); else{setIndex(0);setDeck(shuffle(pool.length>0?pool:WORDS));} };
+
+  const handleChoice = (opt) => { if(selected!==null)return; setSelected(opt); setScore(s=>({correct:s.correct+(opt===current.zh?1:0),total:s.total+1})); };
+  const handleTyping = (e) => { e.preventDefault(); if(typingResult!==null)return; const ok=typed.trim().toLowerCase()===current.en.toLowerCase(); setTypingResult(ok?"correct":"wrong"); setScore(s=>({correct:s.correct+(ok?1:0),total:s.total+1})); };
+  const handleListen = (opt) => { if(listenSel!==null||!hasSpoken)return; setListenSel(opt); setScore(s=>({correct:s.correct+(opt===current.en?1:0),total:s.total+1})); };
+
+  const copyForClaude = () => {
+    const words = WORDS.filter(w => bookmarks.includes(w.en));
+    if(!words.length) return;
+    const lines = words.map(w=>`- ${w.en} | ${w.zh} | ${w.pos} | ${w.cat} | ${FREQ_LABEL[w.freq]} | ${w.ex}`).join("\n");
+    const text = `請幫我把以下單字加入我的多益 Notion 不熟單字資料庫：\n\n${lines}`;
+    navigator.clipboard.writeText(text).then(()=>{ setCopyMsg("已複製！貼到 Claude 對話框送出即可 ✅"); setTimeout(()=>setCopyMsg(""),4000); });
+  };
+
+  const bookmarkedWords = WORDS.filter(w=>bookmarks.includes(w.en));
+  const accuracy = score.total===0?0:Math.round(score.correct/score.total*100);
+  const catColor = CAT_COLOR[current.cat]||"#555";
+
+  // ---- Bookmark Panel ----
+  if (showBookmarks) return (
+    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"linear-gradient(135deg,#667eea 0%,#764ba2 100%)",padding:16}}>
+      <div style={{maxWidth:560,margin:"0 auto"}}>
+        <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+          <button onClick={()=>setShowBookmarks(false)} style={{background:"rgba(255,255,255,0.2)",border:"none",borderRadius:10,padding:"8px 14px",color:"#fff",fontSize:14,cursor:"pointer",fontWeight:600}}>← 返回練習</button>
+          <h2 style={{color:"#fff",fontSize:18,fontWeight:700}}>🔖 不熟單字 ({bookmarkedWords.length})</h2>
+        </div>
+
+        {bookmarkedWords.length===0 ? (
+          <div style={{background:"#fff",borderRadius:20,padding:32,textAlign:"center"}}>
+            <div style={{fontSize:40,marginBottom:12}}>📭</div>
+            <div style={{fontSize:16,color:"#666"}}>還沒有標記不熟的單字<br/>練習時點「標記不熟 🔖」加入</div>
+          </div>
+        ) : (
+          <>
+            <div style={{background:"#fff",borderRadius:20,padding:20,marginBottom:14}}>
+              <p style={{fontSize:13,color:"#888",marginBottom:12}}>標記完後點下方按鈕，複製清單貼到 Claude 對話框，Claude 會自動幫你匯入 Notion。</p>
+              <button onClick={copyForClaude} style={{width:"100%",background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:12,padding:"13px",fontSize:15,fontWeight:700,cursor:"pointer"}}>
+                📋 複製清單給 Claude，匯入 Notion
+              </button>
+              {copyMsg && <div style={{marginTop:10,textAlign:"center",fontSize:13,color:"#27ae60",fontWeight:600}}>{copyMsg}</div>}
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:10}}>
+              {bookmarkedWords.map(w=>(
+                <div key={w.en} style={{background:"#fff",borderRadius:16,padding:"14px 16px",display:"flex",alignItems:"center",gap:12}}>
+                  <div style={{flex:1}}>
+                    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
+                      <span style={{fontSize:17,fontWeight:700,color:"#333"}}>{w.en}</span>
+                      <span style={{background:CAT_COLOR[w.cat]||"#555",color:"#fff",fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:99}}>{w.cat}</span>
+                      <span style={{background:"#fff3e0",color:"#e67e22",fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:99}}>{FREQ_LABEL[w.freq]}</span>
+                    </div>
+                    <div style={{fontSize:14,color:"#555"}}>{w.zh} <span style={{color:"#bbb",fontSize:12}}>{w.pos}</span></div>
+                    <div style={{fontSize:12,color:"#999",fontStyle:"italic",marginTop:3}}>{w.ex}</div>
+                  </div>
+                  <button onClick={()=>toggleBookmark(w.en)} style={{border:"none",background:"#fee",borderRadius:99,padding:"6px 10px",cursor:"pointer",fontSize:14,color:"#c0392b"}}>✕</button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  // ---- Main App ----
+  return (
+    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"linear-gradient(135deg,#667eea 0%,#764ba2 100%)",padding:16}}>
+      <div style={{maxWidth:560,margin:"0 auto"}}>
+
+        {/* Header */}
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+          <h1 style={{color:"#fff",fontSize:22,fontWeight:700}}>📚 多益單字練習</h1>
+          <button onClick={()=>setShowBookmarks(true)} style={{background:"rgba(255,255,255,0.2)",border:"none",borderRadius:10,padding:"7px 14px",color:"#fff",fontSize:14,cursor:"pointer",fontWeight:600,position:"relative"}}>
+            🔖 不熟 {bookmarks.length>0&&<span style={{background:"#e74c3c",color:"#fff",borderRadius:99,padding:"1px 6px",fontSize:11,marginLeft:4}}>{bookmarks.length}</span>}
+          </button>
+        </div>
+
+        {/* Score */}
+        <div style={{display:"flex",justifyContent:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}>
+          {[{icon:"📊",txt:`正確率 ${accuracy}%`},{icon:"✅",txt:`${score.correct}/${score.total} 題`},{icon:"📝",txt:`${index+1}/${deck.length} 字`}].map(x=>(
+            <div key={x.txt} style={{background:"rgba(255,255,255,0.2)",borderRadius:20,padding:"5px 14px",color:"#fff",fontSize:13,fontWeight:600}}>{x.icon} {x.txt}</div>
+          ))}
+        </div>
+
+        {/* Filters */}
+        <div style={{background:"rgba(255,255,255,0.15)",borderRadius:14,padding:"10px 12px",marginBottom:12}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,flexWrap:"wrap"}}>
+            <span style={{color:"#fff",fontSize:13,fontWeight:600,whiteSpace:"nowrap"}}>🏷 類別：</span>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+              {CATS.map(c=><button key={c} onClick={()=>setCat(c)} style={{border:"none",borderRadius:20,padding:"3px 10px",fontSize:12,cursor:"pointer",fontWeight:600,background:catFilter===c?"#fff":"rgba(255,255,255,0.25)",color:catFilter===c?(CAT_COLOR[c]||"#764ba2"):"#fff",transition:"all 0.2s"}}>{c}</button>)}
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+            <span style={{color:"#fff",fontSize:13,fontWeight:600,whiteSpace:"nowrap"}}>⭐ 頻率：</span>
+            <div style={{display:"flex",gap:6}}>
+              {[[0,"全部"],[3,"★★★"],[2,"★★"],[1,"★"]].map(([v,l])=><button key={v} onClick={()=>setFreq(v)} style={{border:"none",borderRadius:20,padding:"3px 10px",fontSize:12,cursor:"pointer",fontWeight:600,background:freqFilter===v?"#fff":"rgba(255,255,255,0.25)",color:freqFilter===v?"#764ba2":"#fff",transition:"all 0.2s"}}>{l}</button>)}
+            </div>
+          </div>
+        </div>
+
+        {/* Modes */}
+        <div style={{display:"flex",gap:6,marginBottom:14,background:"rgba(255,255,255,0.15)",borderRadius:14,padding:5}}>
+          {MODES.map(m=><button key={m.id} onClick={()=>setMode(m.id)} style={{flex:1,border:"none",borderRadius:10,padding:"8px 4px",cursor:"pointer",fontSize:13,fontWeight:600,background:mode===m.id?"#fff":"transparent",color:mode===m.id?"#764ba2":"rgba(255,255,255,0.85)",transition:"all 0.2s"}}>{m.icon} {m.label}</button>)}
+        </div>
+
+        {/* Card */}
+        <div style={{background:"#fff",borderRadius:20,padding:24,boxShadow:"0 10px 40px rgba(0,0,0,0.15)",minHeight:260}}>
+          <div style={{background:"#eee",borderRadius:99,height:5,marginBottom:18}}>
+            <div style={{background:"linear-gradient(90deg,#667eea,#764ba2)",borderRadius:99,height:5,width:`${((index+1)/deck.length)*100}%`,transition:"width 0.3s"}}/>
+          </div>
+
+          {/* Badges + Bookmark */}
+          <div style={{display:"flex",gap:8,marginBottom:14,alignItems:"center"}}>
+            <span style={{background:catColor,color:"#fff",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:99}}>{current.cat}</span>
+            <span style={{background:"#f5f5f5",color:"#e67e22",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:99}}>{FREQ_LABEL[current.freq]}</span>
+            <button onClick={()=>toggleBookmark(current.en)} style={{marginLeft:"auto",border:"none",borderRadius:99,padding:"4px 12px",fontSize:13,cursor:"pointer",fontWeight:600,background:isBookmarked?"#fee":"#f5f5f5",color:isBookmarked?"#e74c3c":"#888",transition:"all 0.2s"}}>
+              {isBookmarked?"🔖 已標記":"🔖 標記不熟"}
+            </button>
+          </div>
+
+          {/* FLASHCARD */}
+          {mode==="flashcard"&&(
+            <>
+              <div onClick={()=>setFlipped(f=>!f)} style={{cursor:"pointer",textAlign:"center",padding:"22px 16px",background:flipped?`linear-gradient(135deg,${catColor}cc,${catColor})`:"linear-gradient(135deg,#667eea,#764ba2)",borderRadius:16,color:"#fff",marginBottom:14,minHeight:130,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",transition:"background 0.4s",userSelect:"none"}}>
+                {!flipped?(<><div style={{fontSize:11,opacity:.75,marginBottom:4}}>{current.pos}</div><div style={{fontSize:34,fontWeight:700}}>{current.en}</div><div style={{fontSize:12,opacity:.7,marginTop:8}}>點擊翻轉 👆</div></>):(<><div style={{fontSize:26,fontWeight:700,marginBottom:6}}>{current.zh}</div><div style={{fontSize:13,opacity:.85,fontStyle:"italic",maxWidth:280}}>{current.ex}</div><div style={{fontSize:12,opacity:.7,marginTop:8}}>點擊返回 👆</div></>)}
+              </div>
+              <button onClick={()=>speak(current.en)} style={sBtn}>🔊 聽發音</button>
+              <div style={{display:"flex",gap:10,marginTop:12}}>
+                <button onClick={()=>{setScore(s=>({...s,total:s.total+1}));next();}} style={{flex:1,border:"none",borderRadius:12,padding:11,fontSize:14,fontWeight:600,cursor:"pointer",background:"#fee",color:"#c0392b"}}>❌ 不熟</button>
+                <button onClick={()=>{setScore(s=>({correct:s.correct+1,total:s.total+1}));next();}} style={{flex:1,border:"none",borderRadius:12,padding:11,fontSize:14,fontWeight:600,cursor:"pointer",background:"#efe",color:"#27ae60"}}>✅ 記住了</button>
+              </div>
+            </>
+          )}
+
+          {/* CHOICE */}
+          {mode==="choice"&&(
+            <>
+              <div style={{textAlign:"center",marginBottom:18}}>
+                <div style={{fontSize:11,color:"#999",marginBottom:4}}>{current.pos}</div>
+                <div style={{fontSize:32,fontWeight:700,color:"#333"}}>{current.en}</div>
+                <button onClick={()=>speak(current.en)} style={{...sBtn,marginTop:8}}>🔊 發音</button>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                {options.map(opt=>{
+                  const isC=opt===current.zh,isSel=opt===selected;
+                  let bg="#f5f5f5",col="#333",brd="2px solid transparent";
+                  if(selected!==null){if(isC){bg="#efe";col="#1a7a3e";brd="2px solid #27ae60";}else if(isSel){bg="#fee";col="#c0392b";brd="2px solid #e74c3c";}}
+                  return <button key={opt} onClick={()=>handleChoice(opt)} style={{background:bg,color:col,border:brd,borderRadius:12,padding:"12px 8px",fontSize:14,cursor:selected?"default":"pointer",fontWeight:500,transition:"all 0.2s"}}>{opt}</button>;
+                })}
+              </div>
+              {selected!==null&&<div style={{marginTop:14,textAlign:"center"}}><div style={{fontSize:13,color:"#666",fontStyle:"italic",marginBottom:10}}>{current.ex}</div><button onClick={next} style={nBtn}>下一題 →</button></div>}
+            </>
+          )}
+
+          {/* TYPING */}
+          {mode==="typing"&&(
+            <>
+              <div style={{textAlign:"center",marginBottom:18}}>
+                <div style={{fontSize:26,fontWeight:700,color:"#333",marginBottom:4}}>{current.zh}</div>
+                <div style={{fontSize:13,color:"#888"}}>{current.pos}</div>
+              </div>
+              <form onSubmit={handleTyping}>
+                <input ref={inputRef} value={typed} onChange={e=>setTyped(e.target.value)} disabled={typingResult!==null} placeholder="請輸入英文單字..." style={{width:"100%",fontSize:18,padding:"12px 14px",border:"2px solid",borderColor:typingResult==="correct"?"#27ae60":typingResult==="wrong"?"#e74c3c":"#ddd",borderRadius:12,outline:"none",background:typingResult==="correct"?"#efe":typingResult==="wrong"?"#fee":"#fff",transition:"all 0.2s"}}/>
+                {typingResult===null&&<button type="submit" style={{...nBtn,marginTop:12,width:"100%"}}>確認答案</button>}
+              </form>
+              {typingResult!==null&&(<div style={{marginTop:12,textAlign:"center"}}><div style={{fontSize:20,fontWeight:700,color:typingResult==="correct"?"#27ae60":"#e74c3c",marginBottom:6}}>{typingResult==="correct"?"🎉 正確！":`❌ 正確答案：${current.en}`}</div><div style={{fontSize:13,color:"#666",fontStyle:"italic",marginBottom:10}}>{current.ex}</div><button onClick={()=>speak(current.en)} style={sBtn}>🔊 聽發音</button><button onClick={next} style={{...nBtn,marginTop:10}}>下一題 →</button></div>)}
+            </>
+          )}
+
+          {/* LISTENING */}
+          {mode==="listening"&&(
+            <>
+              <div style={{textAlign:"center",marginBottom:18}}>
+                <button onClick={()=>speak(current.en)} style={{background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:99,padding:"16px 32px",fontSize:18,cursor:"pointer",boxShadow:"0 4px 15px rgba(102,126,234,0.4)"}}>🔊 播放單字</button>
+                {!hasSpoken&&<p style={{color:"#999",fontSize:13,marginTop:8}}>點擊播放後再作答</p>}
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                {listenOpts.map(opt=>{
+                  const isC=opt===current.en,isSel=opt===listenSel;
+                  let bg="#f5f5f5",col="#333",brd="2px solid transparent";
+                  if(listenSel!==null){if(isC){bg="#efe";col="#1a7a3e";brd="2px solid #27ae60";}else if(isSel){bg="#fee";col="#c0392b";brd="2px solid #e74c3c";}}
+                  return <button key={opt} onClick={()=>handleListen(opt)} style={{background:bg,color:col,border:brd,borderRadius:12,padding:"14px 8px",fontSize:15,fontWeight:600,cursor:hasSpoken&&!listenSel?"pointer":"default",transition:"all 0.2s",opacity:hasSpoken?1:0.5}}>{opt}</button>;
+                })}
+              </div>
+              {listenSel!==null&&(<div style={{marginTop:14,textAlign:"center"}}><div style={{fontSize:13,color:"#555",marginBottom:4}}>{current.zh} — {current.pos}</div><div style={{fontSize:13,color:"#666",fontStyle:"italic",marginBottom:10}}>{current.ex}</div><button onClick={next} style={nBtn}>下一題 →</button></div>)}
+            </>
+          )}
+        </div>
+
+        <p style={{textAlign:"center",color:"rgba(255,255,255,0.6)",fontSize:12,marginTop:14}}>
+          共 {deck.length} 個單字 · 標記不熟後可一鍵匯入 Notion
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const sBtn={background:"none",border:"1px solid #ccc",borderRadius:99,padding:"5px 14px",fontSize:13,cursor:"pointer",color:"#555",display:"block",margin:"0 auto"};
+const nBtn={background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:12,padding:"11px 28px",fontSize:14,fontWeight:600,cursor:"pointer",display:"block",margin:"0 auto"};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
