@@ -14,6 +14,7 @@
 <script type="text/babel">
 const { useState, useEffect, useCallback, useRef } = React;
 
+// ── 單字資料 ─────────────────────────────────────────────
 const WORDS = [
   { en:"negotiate",    zh:"協商、談判",       pos:"v.",    cat:"商務談判", freq:3, ex:"We need to negotiate the contract terms." },
   { en:"acquire",      zh:"獲得、收購",       pos:"v.",    cat:"商務談判", freq:2, ex:"The firm acquired a smaller competitor." },
@@ -67,23 +68,180 @@ const WORDS = [
   { en:"optimize",     zh:"優化、使最佳化",   pos:"v.",    cat:"科技",     freq:2, ex:"We need to optimize the supply chain." },
 ];
 
-const FREQ_LABEL = { 3:"★★★ 高頻", 2:"★★ 中頻", 1:"★ 低頻" };
+// ── TOEIC 情境聽力題 ─────────────────────────────────────
+// Part 1: 圖片描述 (聽選項，選出正確描述圖片的句子)
+// Part 2: 問答 (聽問題，選出最合適的回應)
+const TOEIC_Q = [
+  { type:"p1", id:"tq1",
+    scene:"👨‍💼✏️📋", setup:"一位男士站在白板前，向同事進行簡報",
+    options:["A man is presenting to his colleagues.","A man is sitting at the table.","A woman is pointing at a chart.","People are leaving the meeting room."],
+    correct:0 },
+  { type:"p1", id:"tq2",
+    scene:"👩‍💻🖥️📄", setup:"一位女士坐在辦公桌前，桌上放著許多文件",
+    options:["A woman is talking on the phone.","A woman is reading a document.","A woman is typing on her keyboard.","A woman is filing papers in a cabinet."],
+    correct:2 },
+  { type:"p1", id:"tq3",
+    scene:"📦🚛🏭", setup:"工人們在倉庫裝卸區從卡車上搬運箱子",
+    options:["Workers are loading boxes onto a shelf.","Workers are unloading boxes from a vehicle.","A forklift is moving goods in a warehouse.","Boxes are stacked near the exit."],
+    correct:1 },
+  { type:"p1", id:"tq4",
+    scene:"☕💬👥", setup:"兩位同事坐在咖啡廳裡面對面交談",
+    options:["Two people are shaking hands.","A waiter is serving coffee to a customer.","They are sitting in a restaurant alone.","Two people are having a discussion over coffee."],
+    correct:3 },
+  { type:"p1", id:"tq5",
+    scene:"✈️🛂🧳", setup:"一位旅客正在通過機場安全檢查",
+    options:["A traveler is going through security screening.","A passenger is checking in at the counter.","People are waiting at the departure gate.","A man is collecting his luggage."],
+    correct:0 },
+  { type:"p1", id:"tq6",
+    scene:"📊💼📝", setup:"一位女商人坐在辦公桌前仔細審閱財務文件",
+    options:["A woman is signing a contract.","A woman is making a phone call.","A woman is examining financial documents.","Two people are discussing a report together."],
+    correct:2 },
+  { type:"p1", id:"tq7",
+    scene:"🛒📦🏪", setup:"店員們正在將商品整齊地陳列到貨架上",
+    options:["Customers are shopping in the store.","A cashier is processing a payment.","Products are being delivered to the back.","Workers are arranging items on the shelves."],
+    correct:3 },
+  { type:"p1", id:"tq8",
+    scene:"🎤🏛️👥", setup:"一位演講者站在台上向大批觀眾發表演說",
+    options:["People are networking at an event.","A speaker is addressing the audience.","An audience is watching a video presentation.","A panel of speakers is being interviewed."],
+    correct:1 },
+  { type:"p1", id:"tq9",
+    scene:"🔧🖨️👨‍🔧", setup:"一位技術人員正在辦公室修理印表機",
+    options:["A man is using the printer.","A woman is replacing ink cartridges.","A technician is repairing a machine.","Office staff are waiting by the printer."],
+    correct:2 },
+  { type:"p1", id:"tq10",
+    scene:"🤝📝✍️", setup:"兩位商務人士坐在桌前，正在簽署合約文件",
+    options:["People are reviewing a proposal together.","A lawyer is presenting legal documents.","Two people are signing an agreement.","Businesspeople are shaking hands after a deal."],
+    correct:2 },
+  // Part 2
+  { type:"p2", id:"tq11",
+    question:"Where should I send the quarterly report?",
+    zh:"我應該把季報寄去哪裡？",
+    options:["(A) You can email it to the finance team.","(B) The report was due last Friday.","(C) About twenty pages long."],
+    correct:0 },
+  { type:"p2", id:"tq12",
+    question:"When is the deadline for the project proposal?",
+    zh:"企劃案的截止日期是什麼時候？",
+    options:["(A) In the marketing department.","(B) It's due by the end of this month.","(C) About three people are working on it."],
+    correct:1 },
+  { type:"p2", id:"tq13",
+    question:"Who will be presenting at tomorrow's meeting?",
+    zh:"明天的會議由誰進行簡報？",
+    options:["(A) The presentation starts at ten o'clock.","(B) In the main conference room on the third floor.","(C) Ms. Chen from the sales team will do it."],
+    correct:2 },
+  { type:"p2", id:"tq14",
+    question:"Have the new office supplies been delivered yet?",
+    zh:"新的辦公用品送到了嗎？",
+    options:["(A) Yes, they arrived this morning.","(B) We need more office supplies too.","(C) The delivery fee is already included."],
+    correct:0 },
+  { type:"p2", id:"tq15",
+    question:"How long will the system maintenance take?",
+    zh:"系統維護需要多久的時間？",
+    options:["(A) The IT department always handles it.","(B) It should be finished by noon today.","(C) About fifty computers are affected."],
+    correct:1 },
+  { type:"p2", id:"tq16",
+    question:"Could you make copies of this contract for me?",
+    zh:"可以幫我影印這份合約嗎？",
+    options:["(A) Sure, how many copies do you need?","(B) The contract expires at the end of next year.","(C) I'll sign it right away, no problem."],
+    correct:0 },
+  { type:"p2", id:"tq17",
+    question:"Is the conference room available this afternoon?",
+    zh:"今天下午會議室有空嗎？",
+    options:["(A) The conference was very informative this year.","(B) Let me check the booking schedule for you.","(C) The room can seat about thirty people."],
+    correct:1 },
+  { type:"p2", id:"tq18",
+    question:"Why was the shipment delayed this time?",
+    zh:"這次貨物為什麼延遲了？",
+    options:["(A) We already shipped it out last week.","(B) The supplier ran out of stock unexpectedly.","(C) The delivery address you gave was correct."],
+    correct:1 },
+  { type:"p2", id:"tq19",
+    question:"Do you know when Mr. Park will return from his business trip?",
+    zh:"你知道朴先生什麼時候出差回來嗎？",
+    options:["(A) He traveled to Tokyo on his last trip.","(B) He's expected to be back on Thursday.","(C) His office is located on the second floor."],
+    correct:1 },
+  { type:"p2", id:"tq20",
+    question:"Should we reschedule the client presentation?",
+    zh:"我們應該重新安排客戶簡報的時間嗎？",
+    options:["(A) Yes, they've requested a later date.","(B) The client seemed very satisfied with it.","(C) The presentation took about two hours."],
+    correct:0 },
+];
+
+// ── SRS ──────────────────────────────────────────────────
+const SRS_KEY    = "toeic_srs";
+const BM_KEY     = "toeic_bookmarks";
+const STREAK_KEY = "toeic_best_streak";
+const GOAL_KEY   = "toeic_daily_goal";
+const INTERVALS  = [4, 24, 72, 168, 336];
+const LEVEL_NAME  = ["新學","初學","熟悉","掌握","精通"];
+const LEVEL_COLOR = ["#e74c3c","#e67e22","#f1c40f","#27ae60","#2980b9"];
+
+function todayKey() { return "toeic_daily_" + new Date().toISOString().slice(0,10); }
+function loadSRS()       { try { return JSON.parse(localStorage.getItem(SRS_KEY)||"{}"); } catch { return {}; } }
+function saveSRS(d)      { localStorage.setItem(SRS_KEY, JSON.stringify(d)); }
+function loadBM()        { try { return JSON.parse(localStorage.getItem(BM_KEY)||"[]"); } catch { return []; } }
+function saveBM(a)       { localStorage.setItem(BM_KEY, JSON.stringify(a)); }
+function loadDailyCount(){ return parseInt(localStorage.getItem(todayKey())||"0",10); }
+function saveDailyCount(n){ localStorage.setItem(todayKey(), n); }
+function loadBestStreak(){ return parseInt(localStorage.getItem(STREAK_KEY)||"0",10); }
+function saveBestStreak(n){ localStorage.setItem(STREAK_KEY, n); }
+function loadGoal()      { return parseInt(localStorage.getItem(GOAL_KEY)||"20",10); }
+function saveGoal(n)     { localStorage.setItem(GOAL_KEY, n); }
+
+function getWS(srs, en) { return srs[en] || { level:0, nextReview:0 }; }
+function applyAnswer(srs, en, correct) {
+  const ws = getWS(srs, en);
+  const newLevel = correct ? Math.min(ws.level+1, 4) : 0;
+  return { ...srs, [en]: { level: newLevel, nextReview: Date.now() + INTERVALS[newLevel]*3600000 } };
+}
+function buildDeck(pool, srs, srsOn) {
+  if (!srsOn) return shuffle(pool);
+  const now = Date.now();
+  const due    = pool.filter(w => getWS(srs,w.en).nextReview <= now);
+  const notDue = pool.filter(w => getWS(srs,w.en).nextReview  > now);
+  if (due.length === 0) return [];
+  return [...shuffle(due), ...shuffle(notDue)];
+}
+function srsStats(srs) {
+  const now = Date.now(); let due=0, mastered=0;
+  WORDS.forEach(w => { const ws=getWS(srs,w.en); if(ws.nextReview<=now) due++; if(ws.level===4) mastered++; });
+  return { due, mastered, total: WORDS.length };
+}
+
+// ── helpers ──────────────────────────────────────────────
+const FREQ_LABEL = { 3:"★★★", 2:"★★", 1:"★" };
 const CAT_COLOR  = { "商務談判":"#764ba2","財務金融":"#e67e22","辦公室":"#2980b9","人事人資":"#27ae60","採購物流":"#c0392b","法律合約":"#8e44ad","旅遊出差":"#16a085","科技":"#2c3e50" };
-const CATS  = ["全部", ...Array.from(new Set(WORDS.map(w => w.cat)))];
-const MODES = [{ id:"flashcard",label:"單字卡",icon:"🃏"},{id:"choice",label:"選擇題",icon:"✅"},{id:"typing",label:"填空",icon:"✏️"},{id:"listening",label:"聽力",icon:"🎧"}];
+const CATS  = ["全部",...Array.from(new Set(WORDS.map(w=>w.cat)))];
+const MODES = [
+  {id:"flashcard",label:"單字卡",icon:"🃏"},
+  {id:"choice",   label:"選擇題",icon:"✅"},
+  {id:"typing",   label:"填空",  icon:"✏️"},
+  {id:"listening",label:"聽力",  icon:"🎧"},
+  {id:"toeic",    label:"情境",  icon:"📸"},
+];
 
-const LS_KEY = "toeic_bookmarks";
-function loadBookmarks() { try { return JSON.parse(localStorage.getItem(LS_KEY)||"[]"); } catch { return []; } }
-function saveBookmarks(arr) { localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
+function getWrong(correct,pool,field,n=3){ const o=pool.filter(w=>w[field]!==correct[field]); const s=o.length>=n?o:WORDS.filter(w=>w[field]!==correct[field]); return shuffle(s).slice(0,n); }
+const LABELS = ["(A)","(B)","(C)","(D)"];
 
-function shuffle(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
-function getWrong(correct,pool,field,count=3){ const others=pool.filter(w=>w[field]!==correct[field]); const src=others.length>=count?others:WORDS.filter(w=>w[field]!==correct[field]); return shuffle(src).slice(0,count); }
+function LevelDots({ level }) {
+  return (
+    <span style={{display:"inline-flex",gap:3,alignItems:"center"}}>
+      {[0,1,2,3,4].map(i=>(
+        <span key={i} style={{width:8,height:8,borderRadius:"50%",background:i<=level?LEVEL_COLOR[level]:"#333",display:"inline-block"}}/>
+      ))}
+      <span style={{fontSize:11,fontWeight:700,color:LEVEL_COLOR[level],marginLeft:4}}>{LEVEL_NAME[level]}</span>
+    </span>
+  );
+}
 
+// ── App ──────────────────────────────────────────────────
 function App() {
   const [mode,setMode]           = useState("flashcard");
   const [catFilter,setCat]       = useState("全部");
   const [freqFilter,setFreq]     = useState(0);
-  const [deck,setDeck]           = useState(()=>shuffle(WORDS));
+  const [srsOn,setSrsOn]         = useState(true);
+  const [srs,setSrs]             = useState(loadSRS);
+  const [bm,setBm]               = useState(loadBM);
+  const [deck,setDeck]           = useState([]);
   const [index,setIndex]         = useState(0);
   const [score,setScore]         = useState({correct:0,total:0});
   const [flipped,setFlipped]     = useState(false);
@@ -94,82 +252,186 @@ function App() {
   const [listenOpts,setListenOpts]     = useState([]);
   const [listenSel,setListenSel]       = useState(null);
   const [hasSpoken,setHasSpoken]       = useState(false);
-  const [bookmarks,setBookmarks]       = useState(loadBookmarks);
-  const [showBookmarks,setShowBookmarks] = useState(false);
+  const [showBm,setShowBm]             = useState(false);
+  const [doneTodayMsg,setDoneTodayMsg] = useState(false);
   const [copyMsg,setCopyMsg]           = useState("");
+  const [streak,setStreak]             = useState(0);
+  const [bestStreak,setBestStreak]     = useState(loadBestStreak);
+  const [dailyCount,setDailyCount]     = useState(loadDailyCount);
+  const [dailyGoal,setDailyGoal]       = useState(loadGoal);
+  const [goalJustReached,setGoalJustReached] = useState(false);
+  // TOEIC 情境
+  const [toeicDeck,setToeicDeck]       = useState([]);
+  const [toeicIdx,setToeicIdx]         = useState(0);
+  const [toeicSel,setToeicSel]         = useState(null);
+  const [toeicPlayed,setToeicPlayed]   = useState(false);
+  const [toeicScore,setToeicScore]     = useState({correct:0,total:0});
+  const [playingIdx,setPlayingIdx]     = useState(null); // which option is being played
   const inputRef = useRef(null);
 
   const pool = WORDS.filter(w=>(catFilter==="全部"||w.cat===catFilter)&&(freqFilter===0||w.freq===freqFilter));
-  const current = deck[index]||pool[0]||WORDS[0];
-  const isBookmarked = bookmarks.includes(current.en);
+  const current = deck[index];
+  const stats = srsStats(srs);
+  const toeicCurrent = toeicDeck[toeicIdx];
 
-  const rebuildDeck = useCallback(()=>{ setDeck(shuffle(pool.length>0?pool:WORDS)); setIndex(0); setScore({correct:0,total:0}); },[catFilter,freqFilter]);
-  useEffect(()=>{ rebuildDeck(); },[catFilter,freqFilter,mode]);
-  useEffect(()=>{ setFlipped(false);setSelected(null);setTyped("");setTypingResult(null);setListenSel(null);setHasSpoken(false); if(!current)return; if(mode==="choice")setOptions(shuffle([...getWrong(current,pool,"zh").map(w=>w.zh),current.zh])); if(mode==="listening")setListenOpts(shuffle([...getWrong(current,pool,"en").map(w=>w.en),current.en])); },[index,mode]);
-  useEffect(()=>{ if(mode==="typing"&&inputRef.current)inputRef.current.focus(); },[index,mode,typingResult]);
+  const rebuild = useCallback(() => {
+    const d = buildDeck(pool, srs, srsOn);
+    setDeck(d); setIndex(0); setScore({correct:0,total:0});
+    setDoneTodayMsg(srsOn && d.length === 0);
+  }, [catFilter, freqFilter, srsOn, srs]);
 
-  const toggleBookmark = (word) => {
-    setBookmarks(prev => {
-      const next = prev.includes(word) ? prev.filter(w=>w!==word) : [...prev, word];
-      saveBookmarks(next); return next;
-    });
+  useEffect(() => { rebuild(); }, [catFilter, freqFilter, srsOn, mode]);
+
+  // TOEIC deck
+  useEffect(() => {
+    if (mode === "toeic") {
+      setToeicDeck(shuffle(TOEIC_Q)); setToeicIdx(0);
+      setToeicSel(null); setToeicPlayed(false); setToeicScore({correct:0,total:0});
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    setFlipped(false); setSelected(null); setTyped(""); setTypingResult(null);
+    setListenSel(null); setHasSpoken(false);
+    if (!current) return;
+    if (mode==="choice")    setOptions(shuffle([...getWrong(current,pool,"zh").map(w=>w.zh),current.zh]));
+    if (mode==="listening") setListenOpts(shuffle([...getWrong(current,pool,"en").map(w=>w.en),current.en]));
+  }, [index, mode]);
+
+  useEffect(() => {
+    setToeicSel(null); setToeicPlayed(false); setPlayingIdx(null);
+  }, [toeicIdx]);
+
+  useEffect(() => { if (mode==="typing" && inputRef.current) inputRef.current.focus(); }, [index, mode, typingResult]);
+
+  const updateStreak = (correct) => {
+    const ns = correct ? streak+1 : 0;
+    setStreak(ns);
+    if (ns > bestStreak) { setBestStreak(ns); saveBestStreak(ns); }
+    const nd = dailyCount+1; setDailyCount(nd); saveDailyCount(nd);
+    if (nd === dailyGoal) setGoalJustReached(true);
   };
 
-  const speak = (text) => { if(!window.speechSynthesis)return; window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang="en-US";u.rate=0.85; window.speechSynthesis.speak(u); setHasSpoken(true); };
-  const next  = () => { if(index<deck.length-1)setIndex(i=>i+1); else{setIndex(0);setDeck(shuffle(pool.length>0?pool:WORDS));} };
+  const recordAnswer = (correct) => {
+    const newSrs = applyAnswer(srs, current.en, correct);
+    setSrs(newSrs); saveSRS(newSrs);
+    setScore(s => ({correct:s.correct+(correct?1:0), total:s.total+1}));
+    updateStreak(correct);
+  };
 
-  const handleChoice = (opt) => { if(selected!==null)return; setSelected(opt); setScore(s=>({correct:s.correct+(opt===current.zh?1:0),total:s.total+1})); };
-  const handleTyping = (e) => { e.preventDefault(); if(typingResult!==null)return; const ok=typed.trim().toLowerCase()===current.en.toLowerCase(); setTypingResult(ok?"correct":"wrong"); setScore(s=>({correct:s.correct+(ok?1:0),total:s.total+1})); };
-  const handleListen = (opt) => { if(listenSel!==null||!hasSpoken)return; setListenSel(opt); setScore(s=>({correct:s.correct+(opt===current.en?1:0),total:s.total+1})); };
+  const next = () => {
+    if (index < deck.length-1) setIndex(i=>i+1);
+    else {
+      const d = buildDeck(pool, srs, srsOn);
+      if (srsOn && d.filter(w=>getWS(srs,w.en).nextReview<=Date.now()).length===0) { setDoneTodayMsg(true); return; }
+      setDeck(shuffle(srsOn?d:pool)); setIndex(0);
+    }
+  };
+
+  const toeicNext = () => {
+    if (toeicIdx < toeicDeck.length-1) setToeicIdx(i=>i+1);
+    else { setToeicDeck(shuffle(TOEIC_Q)); setToeicIdx(0); }
+  };
+
+  const speak = (text, onEnd) => {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang="en-US"; u.rate=0.85;
+    if (onEnd) u.onend = onEnd;
+    window.speechSynthesis.speak(u); setHasSpoken(true);
+  };
+
+  const playOption = (idx) => {
+    if (!toeicCurrent) return;
+    setPlayingIdx(idx);
+    speak(toeicCurrent.options[idx].replace(/^\(.\)\s*/,""), () => setPlayingIdx(null));
+    setToeicPlayed(true);
+  };
+
+  const playP2Question = () => {
+    if (!toeicCurrent) return;
+    speak(toeicCurrent.question, () => setToeicPlayed(true));
+    setToeicPlayed(true);
+  };
+
+  const handleToeicAnswer = (idx) => {
+    if (toeicSel !== null) return;
+    setToeicSel(idx);
+    const correct = idx === toeicCurrent.correct;
+    setToeicScore(s => ({correct:s.correct+(correct?1:0), total:s.total+1}));
+    updateStreak(correct);
+  };
+
+  const toggleBm = (en) => setBm(prev => {
+    const next = prev.includes(en) ? prev.filter(w=>w!==en) : [...prev,en];
+    saveBM(next); return next;
+  });
+
+  const handleChoice = (opt) => {
+    if (selected!==null) return; setSelected(opt); recordAnswer(opt===current.zh);
+  };
+  const handleTyping = (e) => {
+    e.preventDefault(); if (typingResult!==null) return;
+    const ok = typed.trim().toLowerCase()===current.en.toLowerCase();
+    setTypingResult(ok?"correct":"wrong"); recordAnswer(ok);
+  };
+  const handleListen = (opt) => {
+    if (listenSel!==null||!hasSpoken) return; setListenSel(opt); recordAnswer(opt===current.en);
+  };
 
   const copyForClaude = () => {
-    const words = WORDS.filter(w => bookmarks.includes(w.en));
-    if(!words.length) return;
-    const lines = words.map(w=>`- ${w.en} | ${w.zh} | ${w.pos} | ${w.cat} | ${FREQ_LABEL[w.freq]} | ${w.ex}`).join("\n");
-    const text = `請幫我把以下單字加入我的多益 Notion 不熟單字資料庫：\n\n${lines}`;
-    navigator.clipboard.writeText(text).then(()=>{ setCopyMsg("已複製！貼到 Claude 對話框送出即可 ✅"); setTimeout(()=>setCopyMsg(""),4000); });
+    const words = WORDS.filter(w=>bm.includes(w.en)); if (!words.length) return;
+    const lines = words.map(w=>`- ${w.en} | ${w.zh} | ${w.pos} | ${w.cat} | ${FREQ_LABEL[w.freq]} 頻 | ${w.ex}`).join("\n");
+    navigator.clipboard.writeText(`請幫我把以下單字加入我的多益 Notion 不熟單字資料庫：\n\n${lines}`)
+      .then(()=>{ setCopyMsg("已複製！貼到 Claude 送出即可 ✅"); setTimeout(()=>setCopyMsg(""),4000); });
   };
 
-  const bookmarkedWords = WORDS.filter(w=>bookmarks.includes(w.en));
-  const accuracy = score.total===0?0:Math.round(score.correct/score.total*100);
-  const catColor = CAT_COLOR[current.cat]||"#555";
+  const cycleGoal = () => {
+    const goals=[10,20,30,50], next=goals[(goals.indexOf(dailyGoal)+1)%goals.length];
+    setDailyGoal(next); saveGoal(next);
+  };
 
-  // ---- Bookmark Panel ----
-  if (showBookmarks) return (
-    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"linear-gradient(135deg,#667eea 0%,#764ba2 100%)",padding:16}}>
+  const accuracy = score.total===0?0:Math.round(score.correct/score.total*100);
+  const toeicAcc = toeicScore.total===0?0:Math.round(toeicScore.correct/toeicScore.total*100);
+  const catColor = current ? (CAT_COLOR[current.cat]||"#555") : "#555";
+  const wordLevel = current ? getWS(srs, current.en).level : 0;
+  const isBookmarked = current ? bm.includes(current.en) : false;
+  const bmWords = WORDS.filter(w=>bm.includes(w.en));
+  const dailyPct = Math.min(100, Math.round(dailyCount/dailyGoal*100));
+  const streakFire = streak>=10?"🔥🔥🔥":streak>=5?"🔥🔥":"🔥";
+
+  // ── Bookmark Panel ────────────────────────────────────
+  if (showBm) return (
+    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"#111113",padding:16}}>
       <div style={{maxWidth:560,margin:"0 auto"}}>
         <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
-          <button onClick={()=>setShowBookmarks(false)} style={{background:"rgba(255,255,255,0.2)",border:"none",borderRadius:10,padding:"8px 14px",color:"#fff",fontSize:14,cursor:"pointer",fontWeight:600}}>← 返回練習</button>
-          <h2 style={{color:"#fff",fontSize:18,fontWeight:700}}>🔖 不熟單字 ({bookmarkedWords.length})</h2>
+          <button onClick={()=>setShowBm(false)} style={ghostBtn}>← 返回</button>
+          <h2 style={{color:"#fff",fontSize:18,fontWeight:700}}>🔖 不熟單字 ({bmWords.length})</h2>
         </div>
-
-        {bookmarkedWords.length===0 ? (
-          <div style={{background:"#fff",borderRadius:20,padding:32,textAlign:"center"}}>
-            <div style={{fontSize:40,marginBottom:12}}>📭</div>
-            <div style={{fontSize:16,color:"#666"}}>還沒有標記不熟的單字<br/>練習時點「標記不熟 🔖」加入</div>
+        {bmWords.length===0 ? (
+          <div style={{background:"#1e1e20",borderRadius:20,padding:32,textAlign:"center"}}>
+            <div style={{fontSize:36,marginBottom:8}}>📭</div>
+            <div style={{color:"#888"}}>還沒有標記不熟的單字</div>
           </div>
         ) : (
           <>
-            <div style={{background:"#fff",borderRadius:20,padding:20,marginBottom:14}}>
-              <p style={{fontSize:13,color:"#888",marginBottom:12}}>標記完後點下方按鈕，複製清單貼到 Claude 對話框，Claude 會自動幫你匯入 Notion。</p>
-              <button onClick={copyForClaude} style={{width:"100%",background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:12,padding:"13px",fontSize:15,fontWeight:700,cursor:"pointer"}}>
-                📋 複製清單給 Claude，匯入 Notion
-              </button>
-              {copyMsg && <div style={{marginTop:10,textAlign:"center",fontSize:13,color:"#27ae60",fontWeight:600}}>{copyMsg}</div>}
+            <div style={{background:"#1e1e20",borderRadius:16,padding:16,marginBottom:12}}>
+              <p style={{fontSize:13,color:"#888",marginBottom:10}}>複製清單貼到 Claude，即可匯入 Notion。</p>
+              <button onClick={copyForClaude} style={{width:"100%",background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:12,padding:12,fontSize:14,fontWeight:700,cursor:"pointer"}}>📋 複製清單給 Claude，匯入 Notion</button>
+              {copyMsg && <div style={{marginTop:8,textAlign:"center",fontSize:13,color:"#27ae60",fontWeight:600}}>{copyMsg}</div>}
             </div>
-            <div style={{display:"flex",flexDirection:"column",gap:10}}>
-              {bookmarkedWords.map(w=>(
-                <div key={w.en} style={{background:"#fff",borderRadius:16,padding:"14px 16px",display:"flex",alignItems:"center",gap:12}}>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {bmWords.map(w=>(
+                <div key={w.en} style={{background:"#1e1e20",borderRadius:14,padding:"12px 14px",display:"flex",gap:10,alignItems:"center"}}>
                   <div style={{flex:1}}>
-                    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
-                      <span style={{fontSize:17,fontWeight:700,color:"#333"}}>{w.en}</span>
-                      <span style={{background:CAT_COLOR[w.cat]||"#555",color:"#fff",fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:99}}>{w.cat}</span>
-                      <span style={{background:"#fff3e0",color:"#e67e22",fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:99}}>{FREQ_LABEL[w.freq]}</span>
+                    <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:3}}>
+                      <span style={{fontSize:16,fontWeight:700,color:"#f0f0f0"}}>{w.en}</span>
+                      <LevelDots level={getWS(srs,w.en).level}/>
                     </div>
-                    <div style={{fontSize:14,color:"#555"}}>{w.zh} <span style={{color:"#bbb",fontSize:12}}>{w.pos}</span></div>
-                    <div style={{fontSize:12,color:"#999",fontStyle:"italic",marginTop:3}}>{w.ex}</div>
+                    <div style={{fontSize:13,color:"#aaa"}}>{w.zh} <span style={{color:"#555"}}>{w.pos}</span></div>
+                    <div style={{fontSize:12,color:"#666",fontStyle:"italic",marginTop:2}}>{w.ex}</div>
                   </div>
-                  <button onClick={()=>toggleBookmark(w.en)} style={{border:"none",background:"#fee",borderRadius:99,padding:"6px 10px",cursor:"pointer",fontSize:14,color:"#c0392b"}}>✕</button>
+                  <button onClick={()=>toggleBm(w.en)} style={{border:"none",background:"#2a1515",borderRadius:99,padding:"5px 9px",cursor:"pointer",fontSize:13,color:"#c0392b"}}>✕</button>
                 </div>
               ))}
             </div>
@@ -179,141 +441,366 @@ function App() {
     </div>
   );
 
-  // ---- Main App ----
+  // ── Done Today ────────────────────────────────────────
+  if (doneTodayMsg) return (
+    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"#111113",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div style={{background:"#1e1e20",borderRadius:24,padding:36,maxWidth:400,width:"100%",textAlign:"center"}}>
+        <div style={{fontSize:52,marginBottom:12}}>🎉</div>
+        <h2 style={{fontSize:22,fontWeight:700,marginBottom:8,color:"#f0f0f0"}}>今天的單字學完了！</h2>
+        <p style={{color:"#888",fontSize:14,marginBottom:20}}>所有應複習的單字都練完了，明天再來繼續。保持每天練習的習慣！</p>
+        <div style={{display:"flex",gap:10,justifyContent:"center",marginBottom:20,flexWrap:"wrap"}}>
+          <div style={{background:"#1a2535",borderRadius:12,padding:"10px 16px",textAlign:"center"}}>
+            <div style={{fontSize:22,fontWeight:700,color:"#2980b9"}}>{stats.mastered}</div>
+            <div style={{fontSize:12,color:"#888"}}>已精通</div>
+          </div>
+          <div style={{background:"#1a2a1a",borderRadius:12,padding:"10px 16px",textAlign:"center"}}>
+            <div style={{fontSize:22,fontWeight:700,color:"#27ae60"}}>{score.correct}</div>
+            <div style={{fontSize:12,color:"#888"}}>今日答對</div>
+          </div>
+          <div style={{background:"#2a2015",borderRadius:12,padding:"10px 16px",textAlign:"center"}}>
+            <div style={{fontSize:22,fontWeight:700,color:"#e67e22"}}>{score.total}</div>
+            <div style={{fontSize:12,color:"#888"}}>今日練習</div>
+          </div>
+        </div>
+        <button onClick={()=>{setSrsOn(false);setDoneTodayMsg(false);}} style={{background:"#2a2a2c",border:"none",borderRadius:12,padding:"10px 20px",fontSize:13,cursor:"pointer",color:"#aaa"}}>繼續練習其他單字（關閉 SRS）</button>
+      </div>
+    </div>
+  );
+
+  if (!current && mode !== "toeic") return (
+    <div style={{minHeight:"100vh",background:"#111113",display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{background:"#1e1e20",borderRadius:20,padding:32,textAlign:"center"}}>
+        <div style={{fontSize:36,marginBottom:8}}>😅</div>
+        <div style={{color:"#888"}}>沒有符合的單字，請調整篩選條件</div>
+      </div>
+    </div>
+  );
+
+  // ── Main App ──────────────────────────────────────────
   return (
-    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"linear-gradient(135deg,#667eea 0%,#764ba2 100%)",padding:16}}>
+    <div style={{fontFamily:"'Segoe UI','PingFang TC',sans-serif",minHeight:"100vh",background:"#111113",padding:16}}>
       <div style={{maxWidth:560,margin:"0 auto"}}>
 
         {/* Header */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-          <h1 style={{color:"#fff",fontSize:22,fontWeight:700}}>📚 多益單字練習</h1>
-          <button onClick={()=>setShowBookmarks(true)} style={{background:"rgba(255,255,255,0.2)",border:"none",borderRadius:10,padding:"7px 14px",color:"#fff",fontSize:14,cursor:"pointer",fontWeight:600,position:"relative"}}>
-            🔖 不熟 {bookmarks.length>0&&<span style={{background:"#e74c3c",color:"#fff",borderRadius:99,padding:"1px 6px",fontSize:11,marginLeft:4}}>{bookmarks.length}</span>}
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+          <h1 style={{color:"#f0f0f0",fontSize:20,fontWeight:700}}>📚 多益單字練習</h1>
+          <button onClick={()=>setShowBm(true)} style={ghostBtn}>
+            🔖 不熟 {bm.length>0&&<span style={{background:"#e74c3c",color:"#fff",borderRadius:99,padding:"1px 5px",fontSize:11,marginLeft:3}}>{bm.length}</span>}
           </button>
         </div>
 
-        {/* Score */}
-        <div style={{display:"flex",justifyContent:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}>
-          {[{icon:"📊",txt:`正確率 ${accuracy}%`},{icon:"✅",txt:`${score.correct}/${score.total} 題`},{icon:"📝",txt:`${index+1}/${deck.length} 字`}].map(x=>(
-            <div key={x.txt} style={{background:"rgba(255,255,255,0.2)",borderRadius:20,padding:"5px 14px",color:"#fff",fontSize:13,fontWeight:600}}>{x.icon} {x.txt}</div>
-          ))}
-        </div>
-
-        {/* Filters */}
-        <div style={{background:"rgba(255,255,255,0.15)",borderRadius:14,padding:"10px 12px",marginBottom:12}}>
-          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,flexWrap:"wrap"}}>
-            <span style={{color:"#fff",fontSize:13,fontWeight:600,whiteSpace:"nowrap"}}>🏷 類別：</span>
-            <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-              {CATS.map(c=><button key={c} onClick={()=>setCat(c)} style={{border:"none",borderRadius:20,padding:"3px 10px",fontSize:12,cursor:"pointer",fontWeight:600,background:catFilter===c?"#fff":"rgba(255,255,255,0.25)",color:catFilter===c?(CAT_COLOR[c]||"#764ba2"):"#fff",transition:"all 0.2s"}}>{c}</button>)}
+        {/* SRS 狀態列 */}
+        {mode !== "toeic" && (
+        <div style={{background:"rgba(255,255,255,0.07)",borderRadius:14,padding:"10px 14px",marginBottom:10}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:8}}>
+            <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+              <span style={{color:"#ccc",fontSize:13}}>🔁 <strong style={{color:"#ffd700"}}>{stats.due}</strong> 待複習</span>
+              <span style={{color:"#ccc",fontSize:13}}>🏆 <strong style={{color:"#7dff7d"}}>{stats.mastered}</strong> 已精通</span>
+              <span style={{color:"#ccc",fontSize:13}}>📦 {stats.total} 總字</span>
             </div>
-          </div>
-          <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-            <span style={{color:"#fff",fontSize:13,fontWeight:600,whiteSpace:"nowrap"}}>⭐ 頻率：</span>
-            <div style={{display:"flex",gap:6}}>
-              {[[0,"全部"],[3,"★★★"],[2,"★★"],[1,"★"]].map(([v,l])=><button key={v} onClick={()=>setFreq(v)} style={{border:"none",borderRadius:20,padding:"3px 10px",fontSize:12,cursor:"pointer",fontWeight:600,background:freqFilter===v?"#fff":"rgba(255,255,255,0.25)",color:freqFilter===v?"#764ba2":"#fff",transition:"all 0.2s"}}>{l}</button>)}
-            </div>
-          </div>
-        </div>
-
-        {/* Modes */}
-        <div style={{display:"flex",gap:6,marginBottom:14,background:"rgba(255,255,255,0.15)",borderRadius:14,padding:5}}>
-          {MODES.map(m=><button key={m.id} onClick={()=>setMode(m.id)} style={{flex:1,border:"none",borderRadius:10,padding:"8px 4px",cursor:"pointer",fontSize:13,fontWeight:600,background:mode===m.id?"#fff":"transparent",color:mode===m.id?"#764ba2":"rgba(255,255,255,0.85)",transition:"all 0.2s"}}>{m.icon} {m.label}</button>)}
-        </div>
-
-        {/* Card */}
-        <div style={{background:"#fff",borderRadius:20,padding:24,boxShadow:"0 10px 40px rgba(0,0,0,0.15)",minHeight:260}}>
-          <div style={{background:"#eee",borderRadius:99,height:5,marginBottom:18}}>
-            <div style={{background:"linear-gradient(90deg,#667eea,#764ba2)",borderRadius:99,height:5,width:`${((index+1)/deck.length)*100}%`,transition:"width 0.3s"}}/>
-          </div>
-
-          {/* Badges + Bookmark */}
-          <div style={{display:"flex",gap:8,marginBottom:14,alignItems:"center"}}>
-            <span style={{background:catColor,color:"#fff",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:99}}>{current.cat}</span>
-            <span style={{background:"#f5f5f5",color:"#e67e22",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:99}}>{FREQ_LABEL[current.freq]}</span>
-            <button onClick={()=>toggleBookmark(current.en)} style={{marginLeft:"auto",border:"none",borderRadius:99,padding:"4px 12px",fontSize:13,cursor:"pointer",fontWeight:600,background:isBookmarked?"#fee":"#f5f5f5",color:isBookmarked?"#e74c3c":"#888",transition:"all 0.2s"}}>
-              {isBookmarked?"🔖 已標記":"🔖 標記不熟"}
+            <button onClick={()=>setSrsOn(v=>!v)} style={{border:"none",borderRadius:99,padding:"4px 12px",fontSize:12,cursor:"pointer",fontWeight:700,background:srsOn?"#fff":"rgba(255,255,255,0.1)",color:srsOn?"#764ba2":"rgba(255,255,255,0.5)"}}>
+              {srsOn?"⚡ SRS 開":"⚡ SRS 關"}
             </button>
           </div>
+          {(() => {
+            const counts=[0,0,0,0,0]; WORDS.forEach(w=>counts[getWS(srs,w.en).level]++);
+            return (
+              <div style={{marginTop:8}}>
+                <div style={{display:"flex",height:5,borderRadius:99,overflow:"hidden",gap:1}}>
+                  {counts.map((c,i)=> c>0 && <div key={i} style={{flex:c,background:LEVEL_COLOR[i]}} title={`${LEVEL_NAME[i]}: ${c}`}/>)}
+                  {WORDS.length-counts.reduce((a,b)=>a+b,0)>0&&<div style={{flex:WORDS.length-counts.reduce((a,b)=>a+b,0),background:"rgba(255,255,255,0.1)"}}/>}
+                </div>
+                <div style={{display:"flex",gap:8,marginTop:4,flexWrap:"wrap"}}>
+                  {counts.map((c,i)=><span key={i} style={{fontSize:10,color:"rgba(255,255,255,0.5)"}}><span style={{color:LEVEL_COLOR[i],fontWeight:700}}>●</span> {LEVEL_NAME[i]} {c}</span>)}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+        )}
 
-          {/* FLASHCARD */}
-          {mode==="flashcard"&&(
-            <>
-              <div onClick={()=>setFlipped(f=>!f)} style={{cursor:"pointer",textAlign:"center",padding:"22px 16px",background:flipped?`linear-gradient(135deg,${catColor}cc,${catColor})`:"linear-gradient(135deg,#667eea,#764ba2)",borderRadius:16,color:"#fff",marginBottom:14,minHeight:130,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",transition:"background 0.4s",userSelect:"none"}}>
-                {!flipped?(<><div style={{fontSize:11,opacity:.75,marginBottom:4}}>{current.pos}</div><div style={{fontSize:34,fontWeight:700}}>{current.en}</div><div style={{fontSize:12,opacity:.7,marginTop:8}}>點擊翻轉 👆</div></>):(<><div style={{fontSize:26,fontWeight:700,marginBottom:6}}>{current.zh}</div><div style={{fontSize:13,opacity:.85,fontStyle:"italic",maxWidth:280}}>{current.ex}</div><div style={{fontSize:12,opacity:.7,marginTop:8}}>點擊返回 👆</div></>)}
-              </div>
-              <button onClick={()=>speak(current.en)} style={sBtn}>🔊 聽發音</button>
-              <div style={{display:"flex",gap:10,marginTop:12}}>
-                <button onClick={()=>{setScore(s=>({...s,total:s.total+1}));next();}} style={{flex:1,border:"none",borderRadius:12,padding:11,fontSize:14,fontWeight:600,cursor:"pointer",background:"#fee",color:"#c0392b"}}>❌ 不熟</button>
-                <button onClick={()=>{setScore(s=>({correct:s.correct+1,total:s.total+1}));next();}} style={{flex:1,border:"none",borderRadius:12,padding:11,fontSize:14,fontWeight:600,cursor:"pointer",background:"#efe",color:"#27ae60"}}>✅ 記住了</button>
-              </div>
-            </>
-          )}
+        {/* 目標達成彈窗 */}
+        {goalJustReached && (
+          <div style={{background:"linear-gradient(135deg,#b8860b,#d4a017)",borderRadius:16,padding:"12px 16px",marginBottom:10,textAlign:"center",position:"relative"}}>
+            <div style={{fontSize:22}}>🎯</div>
+            <div style={{fontWeight:700,color:"#fff",fontSize:14}}>今日目標達成！已練習 {dailyGoal} 題</div>
+            <div style={{fontSize:12,color:"rgba(255,255,255,0.85)"}}>繼續保持，明天再來挑戰！</div>
+            <button onClick={()=>setGoalJustReached(false)} style={{position:"absolute",top:8,right:10,background:"none",border:"none",color:"#fff",fontSize:16,cursor:"pointer"}}>✕</button>
+          </div>
+        )}
 
-          {/* CHOICE */}
-          {mode==="choice"&&(
-            <>
-              <div style={{textAlign:"center",marginBottom:18}}>
-                <div style={{fontSize:11,color:"#999",marginBottom:4}}>{current.pos}</div>
-                <div style={{fontSize:32,fontWeight:700,color:"#333"}}>{current.en}</div>
-                <button onClick={()=>speak(current.en)} style={{...sBtn,marginTop:8}}>🔊 發音</button>
-              </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-                {options.map(opt=>{
-                  const isC=opt===current.zh,isSel=opt===selected;
-                  let bg="#f5f5f5",col="#333",brd="2px solid transparent";
-                  if(selected!==null){if(isC){bg="#efe";col="#1a7a3e";brd="2px solid #27ae60";}else if(isSel){bg="#fee";col="#c0392b";brd="2px solid #e74c3c";}}
-                  return <button key={opt} onClick={()=>handleChoice(opt)} style={{background:bg,color:col,border:brd,borderRadius:12,padding:"12px 8px",fontSize:14,cursor:selected?"default":"pointer",fontWeight:500,transition:"all 0.2s"}}>{opt}</button>;
-                })}
-              </div>
-              {selected!==null&&<div style={{marginTop:14,textAlign:"center"}}><div style={{fontSize:13,color:"#666",fontStyle:"italic",marginBottom:10}}>{current.ex}</div><button onClick={next} style={nBtn}>下一題 →</button></div>}
-            </>
-          )}
+        {/* 連勝 + 每日目標 */}
+        <div style={{display:"flex",gap:8,marginBottom:8,flexWrap:"wrap"}}>
+          <div style={{flex:1,minWidth:130,background:"rgba(255,255,255,0.07)",borderRadius:12,padding:"8px 12px"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+              <span style={{color:"#ccc",fontSize:12,fontWeight:700}}>{streakFire} 連勝</span>
+              <span style={{color:"rgba(255,255,255,0.4)",fontSize:11}}>最高 {bestStreak}</span>
+            </div>
+            <div style={{fontSize:26,fontWeight:700,color:streak>0?"#ffd700":"rgba(255,255,255,0.2)",lineHeight:1}}>{streak}</div>
+          </div>
+          <div style={{flex:2,minWidth:180,background:"rgba(255,255,255,0.07)",borderRadius:12,padding:"8px 12px"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+              <span style={{color:"#ccc",fontSize:12,fontWeight:700}}>📅 每日目標</span>
+              <button onClick={cycleGoal} style={{background:"rgba(255,255,255,0.1)",border:"none",borderRadius:99,padding:"2px 8px",color:"#ccc",fontSize:11,cursor:"pointer",fontWeight:600}}>目標 {dailyGoal} ▲</button>
+            </div>
+            <div style={{background:"rgba(0,0,0,0.3)",borderRadius:99,height:8,overflow:"hidden",marginBottom:4}}>
+              <div style={{background:dailyPct>=100?"#27ae60":"linear-gradient(90deg,#667eea,#764ba2)",height:"100%",borderRadius:99,width:`${dailyPct}%`,transition:"width 0.4s"}}/>
+            </div>
+            <div style={{color:"rgba(255,255,255,0.6)",fontSize:11}}>{dailyCount} / {dailyGoal} 題 {dailyPct>=100?"✅":""}</div>
+          </div>
+        </div>
 
-          {/* TYPING */}
-          {mode==="typing"&&(
-            <>
-              <div style={{textAlign:"center",marginBottom:18}}>
-                <div style={{fontSize:26,fontWeight:700,color:"#333",marginBottom:4}}>{current.zh}</div>
-                <div style={{fontSize:13,color:"#888"}}>{current.pos}</div>
-              </div>
-              <form onSubmit={handleTyping}>
-                <input ref={inputRef} value={typed} onChange={e=>setTyped(e.target.value)} disabled={typingResult!==null} placeholder="請輸入英文單字..." style={{width:"100%",fontSize:18,padding:"12px 14px",border:"2px solid",borderColor:typingResult==="correct"?"#27ae60":typingResult==="wrong"?"#e74c3c":"#ddd",borderRadius:12,outline:"none",background:typingResult==="correct"?"#efe":typingResult==="wrong"?"#fee":"#fff",transition:"all 0.2s"}}/>
-                {typingResult===null&&<button type="submit" style={{...nBtn,marginTop:12,width:"100%"}}>確認答案</button>}
-              </form>
-              {typingResult!==null&&(<div style={{marginTop:12,textAlign:"center"}}><div style={{fontSize:20,fontWeight:700,color:typingResult==="correct"?"#27ae60":"#e74c3c",marginBottom:6}}>{typingResult==="correct"?"🎉 正確！":`❌ 正確答案：${current.en}`}</div><div style={{fontSize:13,color:"#666",fontStyle:"italic",marginBottom:10}}>{current.ex}</div><button onClick={()=>speak(current.en)} style={sBtn}>🔊 聽發音</button><button onClick={next} style={{...nBtn,marginTop:10}}>下一題 →</button></div>)}
-            </>
-          )}
+        {/* Score bar */}
+        {mode !== "toeic" ? (
+          <div style={{display:"flex",gap:8,marginBottom:10,justifyContent:"center",flexWrap:"wrap"}}>
+            {[{icon:"📊",txt:`正確率 ${accuracy}%`},{icon:"✅",txt:`${score.correct}/${score.total}`},{icon:"📝",txt:`${index+1}/${deck.length}`}].map(x=>(
+              <div key={x.txt} style={{background:"rgba(255,255,255,0.1)",borderRadius:20,padding:"4px 12px",color:"#ccc",fontSize:13,fontWeight:600}}>{x.icon} {x.txt}</div>
+            ))}
+          </div>
+        ) : (
+          <div style={{display:"flex",gap:8,marginBottom:10,justifyContent:"center",flexWrap:"wrap"}}>
+            {[{icon:"📊",txt:`情境正確率 ${toeicAcc}%`},{icon:"✅",txt:`${toeicScore.correct}/${toeicScore.total}`},{icon:"📝",txt:`${toeicIdx+1}/${toeicDeck.length}`}].map(x=>(
+              <div key={x.txt} style={{background:"rgba(255,255,255,0.1)",borderRadius:20,padding:"4px 12px",color:"#ccc",fontSize:13,fontWeight:600}}>{x.icon} {x.txt}</div>
+            ))}
+          </div>
+        )}
 
-          {/* LISTENING */}
-          {mode==="listening"&&(
+        {/* Filters（情境模式不顯示）*/}
+        {mode !== "toeic" && (
+        <div style={{background:"rgba(255,255,255,0.06)",borderRadius:14,padding:"8px 12px",marginBottom:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:6,flexWrap:"wrap"}}>
+            <span style={{color:"#aaa",fontSize:12,fontWeight:600,whiteSpace:"nowrap"}}>🏷</span>
+            <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+              {CATS.map(c=><button key={c} onClick={()=>setCat(c)} style={{border:"none",borderRadius:20,padding:"2px 9px",fontSize:11,cursor:"pointer",fontWeight:600,background:catFilter===c?"#fff":"rgba(255,255,255,0.1)",color:catFilter===c?(CAT_COLOR[c]||"#764ba2"):"#aaa"}}>{c}</button>)}
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+            <span style={{color:"#aaa",fontSize:12,fontWeight:600}}>⭐</span>
+            <div style={{display:"flex",gap:5}}>
+              {[[0,"全部"],[3,"★★★"],[2,"★★"],[1,"★"]].map(([v,l])=><button key={v} onClick={()=>setFreq(v)} style={{border:"none",borderRadius:20,padding:"2px 9px",fontSize:11,cursor:"pointer",fontWeight:600,background:freqFilter===v?"#fff":"rgba(255,255,255,0.1)",color:freqFilter===v?"#764ba2":"#aaa"}}>{l}</button>)}
+            </div>
+          </div>
+        </div>
+        )}
+
+        {/* Modes */}
+        <div style={{display:"flex",gap:4,marginBottom:12,background:"rgba(255,255,255,0.06)",borderRadius:14,padding:4}}>
+          {MODES.map(m=><button key={m.id} onClick={()=>setMode(m.id)} style={{flex:1,border:"none",borderRadius:10,padding:"7px 2px",cursor:"pointer",fontSize:11,fontWeight:600,background:mode===m.id?"#fff":"transparent",color:mode===m.id?"#764ba2":"rgba(255,255,255,0.6)"}}>{m.icon}<br/>{m.label}</button>)}
+        </div>
+
+        {/* ─── Card Area ─────────────────────────────────── */}
+        <div style={{background:"#1e1e20",borderRadius:20,padding:22,boxShadow:"0 10px 40px rgba(0,0,0,0.4)",minHeight:260}}>
+
+          {/* Progress bar */}
+          <div style={{background:"#2a2a2c",borderRadius:99,height:4,marginBottom:16}}>
+            <div style={{background:"linear-gradient(90deg,#667eea,#764ba2)",borderRadius:99,height:4,
+              width:`${((mode==="toeic"?toeicIdx:index)+1)/Math.max(mode==="toeic"?toeicDeck.length:deck.length,1)*100}%`,transition:"width 0.3s"}}/>
+          </div>
+
+          {/* ── TOEIC 情境模式 ── */}
+          {mode === "toeic" && toeicCurrent && (() => {
+            const q = toeicCurrent;
+            const labels = ["A","B","C","D"];
+            return (
+              <>
+                {/* 題型標籤 */}
+                <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:12}}>
+                  {q.type==="p1"
+                    ? <span style={{background:"#16213e",color:"#667eea",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:99}}>📸 Part 1・圖片描述</span>
+                    : <span style={{background:"#16213e",color:"#9b59b6",fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:99}}>🎤 Part 2・問答</span>}
+                  <span style={{fontSize:11,color:"#555",marginLeft:"auto"}}>{toeicIdx+1} / {toeicDeck.length}</span>
+                </div>
+
+                {/* Part 1: 場景圖 */}
+                {q.type==="p1" && (
+                  <>
+                    <div style={{background:"#2a2a2c",borderRadius:14,padding:"16px 14px",marginBottom:14,textAlign:"center"}}>
+                      <div style={{fontSize:40,marginBottom:6}}>{q.scene}</div>
+                      <div style={{fontSize:13,color:"#999",lineHeight:1.5}}>{q.setup}</div>
+                    </div>
+                    <p style={{fontSize:12,color:"#666",marginBottom:10,textAlign:"center"}}>
+                      點 🔊 聽各選項，選出最正確描述圖片的句子
+                    </p>
+                    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                      {q.options.map((opt,i)=>{
+                        const isCorrect = i===q.correct;
+                        const isSel = toeicSel===i;
+                        let bg="#2a2a2c", brd="1.5px solid #333", col="#ddd";
+                        if (toeicSel!==null) {
+                          if (isCorrect) { bg="#1a2e1a"; brd="1.5px solid #27ae60"; col="#5dbb6d"; }
+                          else if (isSel) { bg="#2e1a1a"; brd="1.5px solid #e74c3c"; col="#e57a7a"; }
+                          else { col="#555"; }
+                        }
+                        return (
+                          <div key={i} style={{display:"flex",gap:8,alignItems:"center"}}>
+                            <button onClick={()=>playOption(i)} style={{background:playingIdx===i?"#667eea":"#333",border:"none",borderRadius:99,width:32,height:32,cursor:"pointer",color:"#fff",fontSize:14,flexShrink:0,transition:"background 0.2s"}}>
+                              {playingIdx===i?"▶":"🔊"}
+                            </button>
+                            <button onClick={()=>toeicSel===null&&handleToeicAnswer(i)}
+                              style={{flex:1,background:bg,color:col,border:brd,borderRadius:10,padding:"10px 12px",fontSize:13,textAlign:"left",cursor:toeicSel===null?"pointer":"default",lineHeight:1.4}}>
+                              <span style={{fontWeight:700,marginRight:6,color:"#667eea"}}>{labels[i]}.</span>{opt}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {/* Part 2: 問答 */}
+                {q.type==="p2" && (
+                  <>
+                    <div style={{textAlign:"center",marginBottom:16}}>
+                      <button onClick={playP2Question} style={{background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:99,padding:"14px 28px",fontSize:16,cursor:"pointer",boxShadow:"0 4px 15px rgba(102,126,234,0.3)"}}>
+                        🎤 播放問題
+                      </button>
+                      {toeicPlayed
+                        ? <p style={{color:"#888",fontSize:12,marginTop:8,fontStyle:"italic"}}>「{q.question}」</p>
+                        : <p style={{color:"#555",fontSize:12,marginTop:8}}>播放後再選答案</p>}
+                      {toeicPlayed && <p style={{color:"#555",fontSize:11,marginTop:2}}>{q.zh}</p>}
+                    </div>
+                    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                      {q.options.map((opt,i)=>{
+                        const isCorrect = i===q.correct;
+                        const isSel = toeicSel===i;
+                        let bg="#2a2a2c", brd="1.5px solid #333", col="#ddd";
+                        if (toeicSel!==null) {
+                          if (isCorrect) { bg="#1a2e1a"; brd="1.5px solid #27ae60"; col="#5dbb6d"; }
+                          else if (isSel) { bg="#2e1a1a"; brd="1.5px solid #e74c3c"; col="#e57a7a"; }
+                          else { col="#555"; }
+                        }
+                        const canClick = toeicPlayed && toeicSel===null;
+                        return (
+                          <button key={i} onClick={()=>canClick&&handleToeicAnswer(i)}
+                            style={{background:bg,color:col,border:brd,borderRadius:10,padding:"12px 14px",fontSize:13,textAlign:"left",cursor:canClick?"pointer":"default",opacity:toeicPlayed?1:0.5,lineHeight:1.4}}>
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+
+                {/* 答題後顯示 */}
+                {toeicSel !== null && (
+                  <div style={{marginTop:14,textAlign:"center"}}>
+                    <div style={{fontSize:16,fontWeight:700,color:toeicSel===q.correct?"#5dbb6d":"#e57a7a",marginBottom:4}}>
+                      {toeicSel===q.correct?"✅ 正確！":"❌ 答錯了"}
+                    </div>
+                    {toeicSel!==q.correct&&<div style={{fontSize:13,color:"#888",marginBottom:8}}>正確答案：{q.options[q.correct]}</div>}
+                    <button onClick={toeicNext} style={nBtn}>下一題 →</button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
+
+          {/* ── 一般單字模式 ── */}
+          {mode !== "toeic" && current && (
             <>
-              <div style={{textAlign:"center",marginBottom:18}}>
-                <button onClick={()=>speak(current.en)} style={{background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:99,padding:"16px 32px",fontSize:18,cursor:"pointer",boxShadow:"0 4px 15px rgba(102,126,234,0.4)"}}>🔊 播放單字</button>
-                {!hasSpoken&&<p style={{color:"#999",fontSize:13,marginTop:8}}>點擊播放後再作答</p>}
+              {/* Badges */}
+              <div style={{display:"flex",gap:6,marginBottom:12,alignItems:"center",flexWrap:"wrap"}}>
+                <span style={{background:catColor,color:"#fff",fontSize:10,fontWeight:700,padding:"2px 9px",borderRadius:99}}>{current.cat}</span>
+                <span style={{background:"#2a2a2c",color:"#e67e22",fontSize:10,fontWeight:700,padding:"2px 9px",borderRadius:99}}>{FREQ_LABEL[current.freq]}</span>
+                <LevelDots level={wordLevel}/>
+                <button onClick={()=>toggleBm(current.en)} style={{marginLeft:"auto",border:"none",borderRadius:99,padding:"3px 10px",fontSize:12,cursor:"pointer",fontWeight:600,background:isBookmarked?"#2a1515":"#2a2a2c",color:isBookmarked?"#e74c3c":"#666"}}>
+                  {isBookmarked?"🔖 已標記":"🔖 標記不熟"}
+                </button>
               </div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-                {listenOpts.map(opt=>{
-                  const isC=opt===current.en,isSel=opt===listenSel;
-                  let bg="#f5f5f5",col="#333",brd="2px solid transparent";
-                  if(listenSel!==null){if(isC){bg="#efe";col="#1a7a3e";brd="2px solid #27ae60";}else if(isSel){bg="#fee";col="#c0392b";brd="2px solid #e74c3c";}}
-                  return <button key={opt} onClick={()=>handleListen(opt)} style={{background:bg,color:col,border:brd,borderRadius:12,padding:"14px 8px",fontSize:15,fontWeight:600,cursor:hasSpoken&&!listenSel?"pointer":"default",transition:"all 0.2s",opacity:hasSpoken?1:0.5}}>{opt}</button>;
-                })}
-              </div>
-              {listenSel!==null&&(<div style={{marginTop:14,textAlign:"center"}}><div style={{fontSize:13,color:"#555",marginBottom:4}}>{current.zh} — {current.pos}</div><div style={{fontSize:13,color:"#666",fontStyle:"italic",marginBottom:10}}>{current.ex}</div><button onClick={next} style={nBtn}>下一題 →</button></div>)}
+
+              {/* FLASHCARD */}
+              {mode==="flashcard"&&(
+                <>
+                  <div onClick={()=>setFlipped(f=>!f)} style={{cursor:"pointer",textAlign:"center",padding:"20px 14px",background:flipped?`linear-gradient(135deg,${catColor}cc,${catColor})`:"linear-gradient(135deg,#667eea,#764ba2)",borderRadius:16,color:"#fff",marginBottom:12,minHeight:120,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",userSelect:"none"}}>
+                    {!flipped?(<><div style={{fontSize:11,opacity:.75,marginBottom:4}}>{current.pos}</div><div style={{fontSize:32,fontWeight:700}}>{current.en}</div><div style={{fontSize:11,opacity:.6,marginTop:6}}>點擊翻轉 👆</div></>)
+                    :(<><div style={{fontSize:24,fontWeight:700,marginBottom:5}}>{current.zh}</div><div style={{fontSize:12,opacity:.85,fontStyle:"italic",maxWidth:280}}>{current.ex}</div><div style={{fontSize:11,opacity:.6,marginTop:6}}>點擊返回 👆</div></>)}
+                  </div>
+                  <button onClick={()=>speak(current.en)} style={sBtn}>🔊 聽發音</button>
+                  <div style={{display:"flex",gap:10,marginTop:10}}>
+                    <button onClick={()=>{recordAnswer(false);next();}} style={{flex:1,border:"none",borderRadius:12,padding:10,fontSize:14,fontWeight:600,cursor:"pointer",background:"#2e1515",color:"#e74c3c"}}>❌ 不熟</button>
+                    <button onClick={()=>{recordAnswer(true);next();}}  style={{flex:1,border:"none",borderRadius:12,padding:10,fontSize:14,fontWeight:600,cursor:"pointer",background:"#152e15",color:"#27ae60"}}>✅ 記住了</button>
+                  </div>
+                </>
+              )}
+
+              {/* CHOICE */}
+              {mode==="choice"&&(
+                <>
+                  <div style={{textAlign:"center",marginBottom:16}}>
+                    <div style={{fontSize:11,color:"#666",marginBottom:3}}>{current.pos}</div>
+                    <div style={{fontSize:30,fontWeight:700,color:"#f0f0f0"}}>{current.en}</div>
+                    <button onClick={()=>speak(current.en)} style={{...sBtn,marginTop:6}}>🔊 發音</button>
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    {options.map(opt=>{
+                      const isC=opt===current.zh,isSel=opt===selected;
+                      let bg="#2a2a2c",col="#ddd",brd="1.5px solid transparent";
+                      if(selected!==null){if(isC){bg="#1a2e1a";col="#5dbb6d";brd="1.5px solid #27ae60";}else if(isSel){bg="#2e1a1a";col="#e57a7a";brd="1.5px solid #e74c3c";}}
+                      return <button key={opt} onClick={()=>handleChoice(opt)} style={{background:bg,color:col,border:brd,borderRadius:12,padding:"11px 6px",fontSize:13,cursor:selected?"default":"pointer",fontWeight:500}}>{opt}</button>;
+                    })}
+                  </div>
+                  {selected!==null&&<div style={{marginTop:12,textAlign:"center"}}><div style={{fontSize:12,color:"#666",fontStyle:"italic",marginBottom:8}}>{current.ex}</div><button onClick={next} style={nBtn}>下一題 →</button></div>}
+                </>
+              )}
+
+              {/* TYPING */}
+              {mode==="typing"&&(
+                <>
+                  <div style={{textAlign:"center",marginBottom:16}}>
+                    <div style={{fontSize:24,fontWeight:700,color:"#f0f0f0",marginBottom:3}}>{current.zh}</div>
+                    <div style={{fontSize:12,color:"#666"}}>{current.pos}</div>
+                  </div>
+                  <form onSubmit={handleTyping}>
+                    <input ref={inputRef} value={typed} onChange={e=>setTyped(e.target.value)} disabled={typingResult!==null} placeholder="請輸入英文單字..."
+                      style={{width:"100%",fontSize:17,padding:"11px 13px",border:"2px solid",borderColor:typingResult==="correct"?"#27ae60":typingResult==="wrong"?"#e74c3c":"#333",borderRadius:12,outline:"none",background:typingResult==="correct"?"#152e15":typingResult==="wrong"?"#2e1515":"#2a2a2c",color:"#f0f0f0"}}/>
+                    {typingResult===null&&<button type="submit" style={{...nBtn,marginTop:10,width:"100%"}}>確認答案</button>}
+                  </form>
+                  {typingResult!==null&&(<div style={{marginTop:10,textAlign:"center"}}>
+                    <div style={{fontSize:18,fontWeight:700,color:typingResult==="correct"?"#5dbb6d":"#e57a7a",marginBottom:5}}>{typingResult==="correct"?"🎉 正確！":`❌ 正確答案：${current.en}`}</div>
+                    <div style={{fontSize:12,color:"#666",fontStyle:"italic",marginBottom:8}}>{current.ex}</div>
+                    <button onClick={()=>speak(current.en)} style={sBtn}>🔊 聽發音</button>
+                    <button onClick={next} style={{...nBtn,marginTop:8}}>下一題 →</button>
+                  </div>)}
+                </>
+              )}
+
+              {/* LISTENING */}
+              {mode==="listening"&&(
+                <>
+                  <div style={{textAlign:"center",marginBottom:16}}>
+                    <button onClick={()=>speak(current.en)} style={{background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:99,padding:"14px 28px",fontSize:17,cursor:"pointer",boxShadow:"0 4px 15px rgba(102,126,234,0.3)"}}>🔊 播放單字</button>
+                    {!hasSpoken&&<p style={{color:"#555",fontSize:12,marginTop:6}}>播放後再作答</p>}
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    {listenOpts.map(opt=>{
+                      const isC=opt===current.en,isSel=opt===listenSel;
+                      let bg="#2a2a2c",col="#ddd",brd="1.5px solid transparent";
+                      if(listenSel!==null){if(isC){bg="#1a2e1a";col="#5dbb6d";brd="1.5px solid #27ae60";}else if(isSel){bg="#2e1a1a";col="#e57a7a";brd="1.5px solid #e74c3c";}}
+                      return <button key={opt} onClick={()=>handleListen(opt)} style={{background:bg,color:col,border:brd,borderRadius:12,padding:"12px 6px",fontSize:14,fontWeight:600,cursor:hasSpoken&&!listenSel?"pointer":"default",opacity:hasSpoken?1:0.5}}>{opt}</button>;
+                    })}
+                  </div>
+                  {listenSel!==null&&(<div style={{marginTop:12,textAlign:"center"}}>
+                    <div style={{fontSize:12,color:"#888",marginBottom:3}}>{current.zh} — {current.pos}</div>
+                    <div style={{fontSize:12,color:"#666",fontStyle:"italic",marginBottom:8}}>{current.ex}</div>
+                    <button onClick={next} style={nBtn}>下一題 →</button>
+                  </div>)}
+                </>
+              )}
             </>
           )}
         </div>
 
-        <p style={{textAlign:"center",color:"rgba(255,255,255,0.6)",fontSize:12,marginTop:14}}>
-          共 {deck.length} 個單字 · 標記不熟後可一鍵匯入 Notion
+        <p style={{textAlign:"center",color:"rgba(255,255,255,0.3)",fontSize:11,marginTop:12}}>
+          {mode==="toeic"?"📸 Part 1 圖片描述 + 🎤 Part 2 問答，模擬多益真實題型":srsOn?"SRS 開啟中・答對升級，答錯歸零":"SRS 關閉・隨機出題模式"}
         </p>
       </div>
     </div>
   );
 }
 
-const sBtn={background:"none",border:"1px solid #ccc",borderRadius:99,padding:"5px 14px",fontSize:13,cursor:"pointer",color:"#555",display:"block",margin:"0 auto"};
-const nBtn={background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:12,padding:"11px 28px",fontSize:14,fontWeight:600,cursor:"pointer",display:"block",margin:"0 auto"};
+const sBtn = {background:"none",border:"1px solid #333",borderRadius:99,padding:"4px 12px",fontSize:12,cursor:"pointer",color:"#888",display:"block",margin:"0 auto"};
+const nBtn = {background:"linear-gradient(135deg,#667eea,#764ba2)",color:"#fff",border:"none",borderRadius:12,padding:"10px 24px",fontSize:13,fontWeight:600,cursor:"pointer",display:"block",margin:"0 auto"};
+const ghostBtn = {background:"rgba(255,255,255,0.1)",border:"none",borderRadius:10,padding:"6px 12px",color:"#ccc",fontSize:13,cursor:"pointer",fontWeight:600};
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script>
